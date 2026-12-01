@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fallingforyou ♡</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse at 50% 30%, #29202b 0%, #100e14 55%, #050505 100%);
+    color: white;
+    font-family: Georgia, serif;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+    text-align: center;
+}
+
+.top {
+    position: absolute;
+    top: 35px;
+}
+
+.top h1 {
+    font-size: 25px;
+    letter-spacing: 5px;
+    font-weight: normal;
+    margin-bottom: 8px;
+}
+
+.artist {
+    font: 11px Arial;
+    letter-spacing: 4px;
+    color: #c5a7b8;
+}
+
+.lyric-window {
+    height: 330px;
+    width: 100%;
+    max-width: 650px;
+    overflow: hidden;
+    position: relative;
+    margin-top: 45px;
+    mask-image: linear-gradient(
+        transparent, black 25%, black 75%, transparent
+    );
+}
+
+.lyrics {
+    position: absolute;
+    width: 100%;
+    top: 125px;
+    transition: transform .45s ease;
+}
+
+.line {
+    min-height: 65px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    font-size: 19px;
+    color: #716875;
+    opacity: .45;
+    transition: all .4s ease;
+}
+
+.line.active {
+    color: white;
+    opacity: 1;
+    font-size: 25px;
+    text-shadow: 0 0 18px #e9b4d4;
+}
+
+.controls {
+    position: absolute;
+    bottom: 55px;
+    width: 85%;
+    max-width: 450px;
+}
+
+button {
+    border: 1px solid #d8afc4;
+    color: white;
+    background: #ffffff10;
+    border-radius: 30px;
+    padding: 14px 35px;
+    font-size: 14px;
+    letter-spacing: 2px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #c58da9;
+}
+
+input[type=range] {
+    width: 100%;
+    accent-color: #d6a4bf;
+    margin-top: 20px;
+}
+
+.time {
+    display: flex;
+    justify-content: space-between;
+    color: #b7a7b1;
+    font: 11px Arial;
+}
+
+.note {
+    color: #9b8293;
+    font-size: 12px;
+    margin-top: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+    <div class="top">
+        <h1>fallingforyou ♡</h1>
+        <div class="artist">THE 1975</div>
+    </div>
+
+    <div class="lyric-window">
+        <div class="lyrics" id="lyrics"></div>
+    </div>
+
+    <div class="controls">
+
+        <button id="play">PLAY ♡</button>
+
+        <input id="progress" type="range"
+          min="0" max="100" value="0" step=".1">
+
+        <div class="time">
+            <span id="current">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+
+        <div class="note">a little song for you ♡</div>
+
+    </div>
+
+</div>
+
+<audio id="song" preload="metadata" src="song.aac"></audio>
+
+<script>
+const song = document.getElementById("song");
+const lyricsBox = document.getElementById("lyrics");
+const playButton = document.getElementById("play");
+const progress = document.getElementById("progress");
+
+const lines = [
+[0, "What time you coming out?"],
+[4, "We started losing light"],
+[7, "I'll never make it right"],
+[10, "If you don't wander off"],
+[13, "I'm so excited for the night"],
+[17, "All we need's my bike and your enormous house"],
+[23, "You said some day we might"],
+[27, "When I'm closer to your height"],
+[31, "Till then we'll knock around and see"],
+[35, "If you're all I need"],
+[40, "Don't you see me I"],
+[43, "I think I'm falling, I'm falling for you"],
+[49, "And don't you need me I"],
+[53, "I think I'm falling, I'm falling for you"],
+[59, "On this night, and in this light"],
+[64, "I think I'm falling, I'm falling for you"],
+[70, "And maybe you, change your mind"],
+[77, "I'm caught on your coat again"],
+[81, "You said, oh no, it's fine"],
+[85, "I read between the lines"],
+[89, "And touched your leg again"],
+[94, "I'll take it one day at a time"],
+[99, "Soon you will be mine"],
+[104, "Oh, but I want you now"],
+[110, "When the smoke is in your eyes"],
+[115, "You look so alive"],
+[120, "Do you fancy sitting down with me maybe"],
+[126, "'Cause you're all I need"],
+[132, "According to your heart"],
+[137, "My place is not deliberate"],
+[142, "Feeling of your arms"],
+[147, "I don't want to be your friend"],
+[152, "I want to kiss your neck"],
+[158, "Don't you see me I"],
+[162, "I think I'm falling, I'm falling for you"],
+[168, "And don't you need me I"],
+[172, "I think I'm falling, I'm falling for you"],
+[178, "On this night, and in this light"],
+[184, "I think I'm falling, I'm falling for you"],
+[191, "And maybe you, change your mind"]
+];
+
+// Create lyric elements
+lines.forEach(([time, text]) => {
+    const line = document.createElement("div");
+    line.className = "line";
+    line.textContent = text;
+    line.dataset.time = time;
+    lyricsBox.appendChild(line);
+});
+
+const elements = [...document.querySelectorAll(".line")];
+
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
+    const min = Math.floor(seconds / 60);
+    const sec = Math.floor(seconds % 60);
+    return min + ":" + String(sec).padStart(2, "0");
+}
+
+function updateLyrics() {
+    const time = song.currentTime;
+
+    let active = -1;
+
+    lines.forEach(([start], index) => {
+        if (time >= start) active = index;
+    });
+
+    elements.forEach((el, index) => {
+        el.classList.toggle("active", index === active);
+    });
+
+    if (active >= 0) {
+        const move = active * 65;
+        lyricsBox.style.transform = `translateY(-${move}px)`;
+    }
+}
+
+song.addEventListener("timeupdate", () => {
+    updateLyrics();
+
+    if (song.duration) {
+        progress.value = song.currentTime / song.duration * 100;
+        document.getElementById("current").textContent =
+            formatTime(song.currentTime);
+    }
+});
+
+song.addEventListener("loadedmetadata", () => {
+    document.getElementById("duration").textContent =
+        formatTime(song.duration);
+});
+
+playButton.addEventListener("click", async () => {
+    if (song.paused) {
+        try {
+            await song.play();
+            playButton.textContent = "PAUSE ♡";
+        } catch (error) {
+            alert("The song couldn't play. Check that song.aac is uploaded.");
+        }
+    } else {
+        song.pause();
+        playButton.textContent = "PLAY ♡";
+    }
+});
+
+song.addEventListener("pause", () => {
+    playButton.textContent = "PLAY ♡";
+});
+
+song.addEventListener("ended", () => {
+    playButton.textContent = "PLAY ♡";
+});
+
+progress.addEventListener("input", () => {
+    if (song.duration) {
+        song.currentTime = progress.value / 100 * song.duration;
+        updateLyrics();
+    }
+});
+</script>
+
+</body>
+</html>

@@ -270,7 +270,7 @@ playButton.addEventListener("click", async () => {
             await song.play();
             playButton.textContent = "PAUSE ♡";
         } catch (error) {
-            alert("The song couldn't play. Check that song.aac is uploaded.");
+           alert("The song couldn't play. Check that song.mp3 is uploaded.");
         }
     } else {
         song.pause();
